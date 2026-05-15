@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Nike+ Performance Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+body { font-family: 'Inter', sans-serif; background-color: #000; color: #fff; -webkit-font-smoothing: antialiased; }
+.glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 24px; }
+
+/* Стили ячеек */
+.cell { min-width: 26px; height: 26px; border-radius: 6px; border: 1px solid #222; cursor: pointer; transition: 0.2s; flex-shrink: 0; }
+.cell-green { background: #32D74B; border-color: #32D74B; box-shadow: 0 0 12px rgba(50, 215, 75, 0.3); }
+.cell-yellow { background: #FFD60A; border-color: #FFD60A; box-shadow: 0 0 12px rgba(255, 214, 10, 0.3); }
+.cell-red { background: #FF453A; border-color: #FF453A; box-shadow: 0 0 12px rgba(255, 69, 58, 0.3); }
+.cell-purple { background: #BF5AF2; border-color: #BF5AF2; box-shadow: 0 0 12px rgba(191, 90, 242, 0.3); }
+
+/* Прокрутка для iPhone */
+.scroll-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 5px; -webkit-overflow-scrolling: touch; }
+.scroll-row::-webkit-scrollbar { display: none; }
+
+.habit-label { min-width: 100px; font-size: 13px; font-weight: 700; color: #999; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Сетка календаря */
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-header { text-align: center; font-size: 10px; font-weight: 900; color: #555; padding-bottom: 5px; }
+.cal-day { min-height: 85px; padding: 6px; position: relative; border: 1px solid #111; }
+.day-num { font-size: 10px; font-weight: 900; color: #444; }
+textarea { background: transparent; width: 100%; height: 50px; border: none; outline: none; color: #ccc; font-size: 11px; resize: none; margin-top: 4px; }
+</style>
+</head>
+<body class="p-4 md:p-10">
+
+<header class="mb-8 flex justify-between items-center">
+<div>
+<h1 class="text-3xl md:text-5xl font-black italic uppercase leading-none tracking-tighter">Performance<br><span class="text-[#32D74B]">Dashboard</span></h1>
+<p class="text-gray-600 font-bold uppercase text-[10px] tracking-widest mt-2">May 2026 / Mission Protocol</p>
+</div>
+<div class="text-right">
+<div class="text-[10px] text-gray-500 uppercase font-black">Streak</div>
+<div class="text-3xl font-black text-[#32D74B]">14</div>
+</div>
+</header>
+
+<div class="grid lg:grid-cols-12 gap-6">
+
+<section class="lg:col-span-5 space-y-4">
+<div class="glass p-5">
+<h2 class="text-sm font-black uppercase mb-6 flex items-center gap-2">
+<div class="w-1.5 h-1.5 bg-[#32D74B] rounded-full"></div> Trackers
+</h2>
+
+<div id="habit-tracker" class="space-y-6">
+</div>
+</div>
+</section>
+
+<section class="lg:col-span-7">
+<div class="glass p-5 h-full">
+<div class="flex justify-between items-center mb-6">
+<h2 class="text-sm font-black uppercase">May Plan</h2>
+<div class="bg-black/50 p-1 rounded-full flex gap-1">
+<div class="px-3 py-1 text-[9px] font-black uppercase">Month</div>
+</div>
+</div>
+
+<div class="calendar-grid" id="calendar">
+<div class="cal-header">Mon</div><div class="cal-header">Tue</div><div class="cal-header">Wed</div>
+<div class="cal-header">Thu</div><div class="cal-header">Fri</div><div class="cal-header">Sat</div>
+<div class="cal-header">Sun</div>
+</div>
+</div>
+</section>
+</div>
+
+<script>
+const habits = [
+{ name: 'Gym', type: 'triple' },
+{ name: 'Water (2L)', type: 'simple' },
+{ name: 'Plank', type: 'simple' },
+{ name: 'Friends', type: 'simple' },
+{ name: 'Travel', type: 'travel' },
+{ name: 'Epilation', type: 'simple' },
+{ name: 'Learning', type: 'simple' },
+{ name: 'Custom 1', type: 'simple', editable: true },
+{ name: 'Custom 2', type: 'simple', editable: true },
+{ name: 'Mood', type: 'triple' }
+];
+
+// Заполнение привычек
+const tracker = document.getElementById('habit-tracker');
+habits.forEach(h => {
+const row = document.createElement('div');
+row.className = 'space-y-2';
+
+let label = h.editable ? `<input type="text" value="${h.name}" class="bg-transparent habit-label outline-none border-b border-white/10">` : `<div class="habit-label">${h.name}</div>`;
+
+row.innerHTML = `
+${label}
+<div class="scroll-row" data-type="${h.type}">
+${Array.from({length: 31}, (_, i) => `<div class="cell" data-day="${i+1}" data-state="0"></div>`).join('')}
+</div>
+`;
+tracker.appendChild(row);
+});
+
+// Заполнение календаря (Май 2026: 1 мая - Пятница)
+const cal = document.getElementById('calendar');
+// Пятница - 5-й день недели. Значит нужно 4 пустых ячейки (Пн, Вт, Ср, Чт)
+for(let i=0; i<4; i++) cal.innerHTML += `<div class="cal-day opacity-20"></div>`;
+
+for(let i=1; i<=31; i++) {
+cal.innerHTML += `
+<div class="cal-day glass">
+<div class="day-num">${i}</div>
+<textarea placeholder="Task..."></textarea>
+</div>
+`;
+}
+
+// Интерактив
+document.addEventListener('click', (e) => {
+if (e.target.classList.contains('cell')) {
+const cell = e.target;
+const type = cell.parentElement.dataset.type;
+let state = parseInt(cell.dataset.state);
+
+if (type === 'simple') {
+cell.classList.toggle('cell-green');
+} else if (type === 'travel') {
+cell.classList.toggle('cell-purple');
+} else if (type === 'triple') {
+cell.classList.remove('cell-green', 'cell-yellow', 'cell-red');
+state = (state + 1) % 4;
+cell.dataset.state = state;
+if (state === 1) cell.classList.add('cell-green');
+if (state === 2) cell.classList.add('cell-yellow');
+if (state === 3) cell.classList.add('cell-red');
+}
+}
+});
+</script>
+</body>
+</html>
